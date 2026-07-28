@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Brasileirao.Api/Brasileirao.Api.csproj" />
+    <Project Path="src/Brasileirao.Application/Brasileirao.Application.csproj" />
+    <Project Path="src/Brasileirao.Collector/Brasileirao.Collector.csproj" />
+    <Project Path="src/Brasileirao.Domain/Brasileirao.Domain.csproj" />
+    <Project Path="src/Brasileirao.Infrastructure/Brasileirao.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Brasileirao.UnitTests/Brasileirao.UnitTests.csproj" />
+  </Folder>
+</Solution>
