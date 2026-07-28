@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    env_file:
+      - path: ./.env
+        format: raw
+    environment:
+      POSTGRES_DB: brasileirao
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: src/Brasileirao.Api/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+    env_file:
+      - path: ./.env
+        format: raw
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  collector:
+    profiles: ["collector"]
+    build:
+      context: .
+      dockerfile: src/Brasileirao.Collector/Dockerfile
+    env_file:
+      - path: ./.env
+        format: raw
+    environment:
+      SELENIUM_REMOTE_URL: http://selenium:4444/wd/hub
+    depends_on:
+      postgres:
+        condition: service_healthy
+      selenium:
+        condition: service_healthy
+
+  selenium:
+    profiles: ["collector"]
+    image: selenium/standalone-chrome:4.35.0
+    shm_size: 2gb
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail http://localhost:4444/wd/hub/status || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  postgres_data:
