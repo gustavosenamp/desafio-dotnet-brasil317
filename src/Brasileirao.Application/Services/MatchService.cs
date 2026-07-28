@@ -25,23 +25,36 @@ public sealed class MatchService(
         if (request.HomeTeamId == request.AwayTeamId)
             return Result.Failure(MatchErrors.SameTeam);
 
-        var home = await teams.GetByIdAsync(request.HomeTeamId, cancellationToken);
-        var away = await teams.GetByIdAsync(request.AwayTeamId, cancellationToken);
-
-        if (home is null || away is null)
-            return Result.Failure(MatchErrors.TeamNotFound);
-
-        if (home.Played >= 38 || away.Played >= 38)
-            return Result.Failure(MatchErrors.MatchLimitReached);
+        var result = Result.Success();
 
         await unitOfWork.ExecuteAsync(async transactionCancellationToken =>
         {
+            var lockedTeams = await teams.GetByIdsForUpdateAsync(
+                request.HomeTeamId,
+                request.AwayTeamId,
+                transactionCancellationToken);
+
+            var home = lockedTeams.SingleOrDefault(team => team.Id == request.HomeTeamId);
+            var away = lockedTeams.SingleOrDefault(team => team.Id == request.AwayTeamId);
+
+            if (home is null || away is null)
+            {
+                result = Result.Failure(MatchErrors.TeamNotFound);
+                return;
+            }
+
+            if (home.Played >= 38 || away.Played >= 38)
+            {
+                result = Result.Failure(MatchErrors.MatchLimitReached);
+                return;
+            }
+
             ApplyMatchResult(home, request.HomeTeamGoals, request.AwayTeamGoals);
             ApplyMatchResult(away, request.AwayTeamGoals, request.HomeTeamGoals);
             await teams.SaveChangesAsync(transactionCancellationToken);
         }, cancellationToken);
 
-        return Result.Success();
+        return result;
     }
 
     private static void ApplyMatchResult(Team team, int goalsFor, int goalsAgainst)
