@@ -26,7 +26,10 @@ public sealed class MatchServiceTests
         // Assert
         Assert.Equal(MatchErrors.SameTeam, result.Error);
         repository.Verify(
-            instance => instance.GetByIdAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()),
+            instance => instance.GetByIdsForUpdateAsync(
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
         unitOfWork.Verify(
             instance => instance.ExecuteAsync(
@@ -62,6 +65,12 @@ public sealed class MatchServiceTests
         unitOfWork.Verify(
             instance => instance.ExecuteAsync(
                 It.IsAny<Func<CancellationToken, Task>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+        repository.Verify(
+            instance => instance.GetByIdsForUpdateAsync(
+                home.Id,
+                away.Id,
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
@@ -100,7 +109,7 @@ public sealed class MatchServiceTests
         home.Points = 114;
         var away = CreateTeam(2, "Fora");
         var repository = CreateRepository(home, away);
-        var unitOfWork = new Mock<IUnitOfWork>();
+        var unitOfWork = CreateUnitOfWork();
         var validator = CreateValidValidator();
         var service = new MatchService(repository.Object, unitOfWork.Object, validator.Object);
         var request = new RegisterMatchDto(1, 2, 1, 0);
@@ -119,18 +128,18 @@ public sealed class MatchServiceTests
             instance => instance.ExecuteAsync(
                 It.IsAny<Func<CancellationToken, Task>>(),
                 It.IsAny<CancellationToken>()),
-            Times.Never);
+            Times.Once);
     }
 
     private static Mock<ITeamRepository> CreateRepository(Team home, Team away)
     {
         var repository = new Mock<ITeamRepository>();
         repository
-            .Setup(instance => instance.GetByIdAsync(home.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(home);
-        repository
-            .Setup(instance => instance.GetByIdAsync(away.Id, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(away);
+            .Setup(instance => instance.GetByIdsForUpdateAsync(
+                home.Id,
+                away.Id,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync([home, away]);
         repository
             .Setup(instance => instance.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);

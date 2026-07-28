@@ -14,22 +14,16 @@ cp .env.example .env
 ```
 
 A única variável sensível é `POSTGRES_PASSWORD`. O projeto usa o usuário padrão `postgres` da
-imagem oficial; banco, usuário, host e porta permanecem explícitos. 
+imagem oficial; banco, usuário, host e porta permanecem explícitos.
 
-Inicie primeiro o PostgreSQL:
-
-```bash
-docker compose up -d postgres
-```
-
-Execute manualmente o arquivo `database/init.sql` no banco `brasileirao`, usando o usuário
-`postgres` e a porta local `5433`. O Docker Compose não executa esse script automaticamente.
-
-Depois, inicie a aplicação:
+Inicie o PostgreSQL e a API:
 
 ```bash
-docker compose up --build
+docker compose up --build -d
 ```
+
+Na primeira inicialização do volume, o Docker Compose executa automaticamente
+`database/init.sql` e cria o schema no PostgreSQL.
 
 A API estará em `http://localhost:8080`.
 
@@ -47,8 +41,9 @@ por `RemoteWebDriver`.
 
 ## Database-first
 
-O arquivo `database/init.sql` cria o esquema no PostgreSQL. Com o banco saudável e o `dotnet-ef`
-instalado, substitua `SUA_SENHA` pela senha do PostgreSQL e execute:
+A persistência foi implementada com database-first: o arquivo `database/init.sql` foi executado
+primeiro para criar o schema no PostgreSQL e, em seguida, o seguinte comando de scaffold foi
+executado para gerar a entidade e o `DbContext`:
 
 ```powershell
 dotnet ef dbcontext scaffold `
@@ -78,9 +73,7 @@ Para limpar a base e executar uma nova coleta desde zero:
 
 ```bash
 docker compose down -v
-docker compose up -d postgres
-# Execute novamente o arquivo database/init.sql.
-docker compose up --build
+docker compose up --build -d
 docker compose --profile collector run --rm collector
 ```
 
@@ -113,8 +106,6 @@ partida contra o mesmo time, atualização dos dois participantes e todos os cri
 
 - **Clean Architecture pragmática:** `Domain` não depende de frameworks; `Application` orquestra
   casos de uso; `Infrastructure` implementa PostgreSQL/EF Core; API e Collector são adaptadores.
-- **Entidades anêmicas:** as entidades que representam o banco permanecem no projeto `Domain`,
-  sem comportamentos. As regras de negócio e alterações de estatísticas ficam nos services.
 - **FluentValidation:** valida os identificadores e gols recebidos antes da execução das regras
   que dependem da consulta ao banco.
 - **Result Pattern:** falhas esperadas não usam exceções e são traduzidas para HTTP 400/404.
