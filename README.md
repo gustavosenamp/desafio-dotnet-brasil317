@@ -102,18 +102,6 @@ dotnet test
 Os testes cobrem vitória, empate, derrota, estatísticas, gols negativos, limite de 38 partidas,
 partida contra o mesmo time, atualização dos dois participantes e todos os critérios de ordenação.
 
-## Decisões técnicas
-
-- **Clean Architecture pragmática:** `Domain` não depende de frameworks; `Application` orquestra
-  casos de uso; `Infrastructure` implementa PostgreSQL/EF Core; API e Collector são adaptadores.
-- **FluentValidation:** valida os identificadores e gols recebidos antes da execução das regras
-  que dependem da consulta ao banco.
-- **Result Pattern:** falhas esperadas não usam exceções e são traduzidas para HTTP 400/404.
-- **Database-first:** o schema é criado por `database/init.sql`; entidade e `DbContext` são gerados
-  pelo `dotnet ef dbcontext scaffold`. A aplicação não cria nem executa migrations.
-- **Consistência:** os dois times são validados antes da alteração e gravados em uma única transação.
-- **Idempotência da coleta:** nome é único no PostgreSQL e o repositório ignora times existentes.
-
 ## Estrutura
 
 ```text
